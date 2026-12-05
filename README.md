@@ -1,6 +1,6 @@
 # 旅圖集 Travel Atlas
 
-個人旅行規劃網站。首頁依地區（台灣／日本／韓國…）整理所有旅程，點進去即是完整行程頁（路線、每日行程、嚴選清單、Google Maps 導航、AI 嚮導）。
+個人旅行規劃網站。首頁依地區（台灣／日本／韓國…）整理所有旅程，點進去即是完整行程頁（路線、行程總表、每日行程、地圖導航、AI 嚮導）。
 
 純靜態網站，不需要建置，直接開啟 `index.html` 或部署到 GitHub Pages 即可。
 
@@ -45,5 +45,5 @@ trips/
 | --- | --- |
 | `index.html#/` | 首頁（全部地區） |
 | `index.html#/region/korea` | 首頁，只看韓國 |
-| `index.html#/trip/busan-family-5d4n` | 釜山五天四夜海港漫旅 |
+| `index.html#/trip/busan-family-5d4n` | 釜山六天五夜經典海港漫旅 |
 | `index.html#/trip/yilan-hualien-3d2n` | 宜花三天兩夜鐵道漫遊 |

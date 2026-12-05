@@ -100,9 +100,10 @@
 
         const sections = [
             ['route', '路線總覽', trip.route],
+            ['overview-matrix', '行程總表', trip.days?.length],
             ['itinerary', '每日行程', trip.days?.length],
-            ['curated', '嚴選清單', trip.curated],
             ['map-route', '導航地圖', trip.mapOverview || trip.days?.some((d) => d.map)],
+            ['recommendations', '旅誌推薦', trip.recommendations?.articles?.length || trip.recommendations?.length],
         ].filter((s) => s[2]);
 
         navInner.innerHTML = `
@@ -268,9 +269,10 @@ ${list}
         document.title = t.pageTitle || `${t.title}｜${A.site.name}`;
         renderNav(t);
 
-        view.innerHTML = [heroTpl(t), routeTpl(t), itineraryTpl(t), curatedTpl(t), mapTpl(t)].join('');
+        view.innerHTML = [heroTpl(t), snapshotTpl(t), routeTpl(t), overviewMatrixTpl(t), itineraryTpl(t), mapTpl(t), recommendationsTpl(t)].join('');
 
-        if (t.days?.length) showDay(t.days[0].id);
+        allDaysExpanded = false;
+        if (t.days?.length) showDay(t.days[0].id, { syncMap: false });
 
         const isEmbedMode = (t.mapMode === 'google-embed') || (t.region === 'taiwan' && t.mapMode !== 'interactive');
         const firstMapKey = t.mapOverview?.stops?.length ? 'overview' : (t.days?.find((d) => d.map?.stops?.length)?.id || null);
@@ -337,29 +339,176 @@ ${list}
             </section>`;
     }
 
+    function snapshotTpl(t) {
+        const items = t.snapshot?.length
+            ? t.snapshot
+            : [
+                { icon: 'fa-location-dot', label: '旅遊區域', value: t.area || '精選路線', note: t.duration || '' },
+                { icon: 'fa-train-subway', label: '主要交通', value: t.transport || '大眾運輸', note: '依行程動線規劃' },
+                { icon: 'fa-calendar-days', label: '行程天數', value: t.duration || `${t.days?.length || 0} 天`, note: `${t.days?.length || 0} 日分區展開` },
+                { icon: 'fa-compass', label: '導航方式', value: (t.region === 'korea' || t.mapProvider === 'naver') ? 'Naver Map + 實境圖' : 'Google Maps 實境路線', note: '支援單日與總覽切換' },
+            ];
+        return `
+            <section id="snapshot" class="max-w-5xl mx-auto px-4 -mt-10 relative z-20 mb-6">
+                <div class="snapshot-grid">
+                    ${items.map((item, idx) => {
+                        const accent = item.color || ['accent1', 'accent2', 'accent3', 'accent4'][idx % 4];
+                        return `
+                        <div class="bg-white/95 backdrop-blur border border-nordic-border rounded-2xl p-4 shadow-[0_8px_24px_-12px_rgba(60,54,51,0.16)] flex items-start gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-nordic-bg border border-nordic-border flex items-center justify-center text-nordic-${esc(accent)} flex-shrink-0 mt-0.5">
+                                <i class="fa-solid ${esc(item.icon || 'fa-circle-info')} text-sm"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-[10px] tracking-[0.18em] text-nordic-muted uppercase">${esc(item.label || '')}</div>
+                                <div class="font-serif font-medium text-sm text-nordic-text mt-0.5 leading-snug">${esc(item.value || '')}</div>
+                                ${item.note ? `<div class="text-[11px] text-nordic-muted mt-1 leading-relaxed">${esc(item.note)}</div>` : ''}
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+            </section>`;
+    }
+
+    function overviewMatrixTpl(t) {
+        if (!t.days?.length) return '';
+        const rows = t.days.map((d, i) => {
+            const ov = d.overview || {};
+            const color = d.color || 'accent1';
+            const fallbackSlots = (d.items || []).slice(0, 3).map((it) => it.title.split('・')[0].trim());
+            const slots = ov.slots?.length ? ov.slots : fallbackSlots;
+            return {
+                id: d.id,
+                dayNo: i + 1,
+                tab: d.tab || `第 ${i + 1} 天`,
+                title: d.title || '',
+                color,
+                slots,
+                transport: ov.transport || t.transport || '依當日動線移動',
+                pace: ov.pace || '',
+                alert: ov.alert || '',
+            };
+        });
+
+        return `
+            <section id="overview-matrix" class="max-w-5xl mx-auto px-4 py-16 border-b border-nordic-border">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                    <div>
+                        <span class="text-nordic-accent1 font-medium tracking-[0.3em] text-xs uppercase block mb-2">At-a-Glance Schedule</span>
+                        <h2 class="font-serif text-2xl md:text-3xl font-medium">全程行程總覽表</h2>
+                    </div>
+                    <p class="text-xs text-nordic-muted">點擊任一天數列，即可直接跳轉該日細節並同步下方導航地圖</p>
+                </div>
+
+                <!-- Desktop Table -->
+                <div class="hidden md:block bg-white rounded-2xl border border-nordic-border overflow-hidden shadow-sm">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-nordic-bg/80 border-b border-nordic-border text-[11px] text-nordic-muted tracking-wider uppercase">
+                                <th class="py-3.5 px-4 font-medium w-[170px]">天數 / 主題</th>
+                                <th class="py-3.5 px-4 font-medium">當日核心動線（早 ➔ 午 ➔ 晚）</th>
+                                <th class="py-3.5 px-4 font-medium w-[210px]">交通與節奏</th>
+                                <th class="py-3.5 px-4 font-medium w-[210px]">行前提醒</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-nordic-border text-sm">
+                            ${rows.map((r) => `
+                                <tr role="button" tabindex="0" data-jump-day="${esc(r.id)}" class="matrix-row cursor-pointer align-top">
+                                    <td class="py-4 px-4">
+                                        <div class="inline-flex items-center gap-1.5 text-xs font-medium text-nordic-${esc(r.color)} mb-1">
+                                            <span class="w-2 h-2 rounded-full bg-nordic-${esc(r.color)}"></span>
+                                            Day ${r.dayNo}
+                                        </div>
+                                        <div class="font-serif font-medium text-nordic-text">${esc(r.tab)}</div>
+                                    </td>
+                                    <td class="py-4 px-4">
+                                        <div class="flex flex-wrap items-center gap-1.5 text-xs text-nordic-text">
+                                            ${r.slots.map((s, idx) => `
+                                                <span class="px-2.5 py-1 rounded-lg bg-nordic-bg border border-nordic-border/80">${esc(s)}</span>
+                                                ${idx < r.slots.length - 1 ? '<i class="fa-solid fa-angle-right text-[10px] text-nordic-muted"></i>' : ''}
+                                            `).join('')}
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-4 text-xs text-nordic-muted leading-relaxed">
+                                        <div class="text-nordic-text font-medium mb-1"><i class="fa-solid fa-route mr-1 text-nordic-${esc(r.color)}"></i>${esc(r.transport)}</div>
+                                        ${r.pace ? `<div>${esc(r.pace)}</div>` : ''}
+                                    </td>
+                                    <td class="py-4 px-4 text-xs leading-relaxed">
+                                        ${r.alert ? `<div class="text-nordic-accent1 font-medium"><i class="fa-regular fa-bell mr-1"></i>${esc(r.alert)}</div>` : '<span class="text-nordic-muted">—</span>'}
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile Cards -->
+                <div class="md:hidden space-y-3">
+                    ${rows.map((r) => `
+                        <button type="button" data-jump-day="${esc(r.id)}" class="w-full text-left bg-white rounded-2xl border border-nordic-border p-4 shadow-sm hover:border-nordic-accent1 transition-colors">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-nordic-${esc(r.color)}">Day ${r.dayNo}・${esc(r.tab)}</span>
+                                <span class="text-[11px] text-nordic-muted">查看細節 <i class="fa-solid fa-arrow-right text-[10px]"></i></span>
+                            </div>
+                            <div class="text-xs text-nordic-text leading-relaxed mb-2">${r.slots.map(esc).join(' ➔ ')}</div>
+                            <div class="flex flex-wrap gap-2 text-[11px] text-nordic-muted">
+                                <span><i class="fa-solid fa-route mr-1"></i>${esc(r.transport)}</span>
+                            </div>
+                            ${r.alert ? `<div class="text-[11px] text-nordic-accent1 mt-1.5 font-medium"><i class="fa-regular fa-bell mr-1"></i>${esc(r.alert)}</div>` : ''}
+                        </button>
+                    `).join('')}
+                </div>
+            </section>`;
+    }
+
     function itineraryTpl(t) {
         if (!t.days?.length) return '';
         return `
             <section id="itinerary" class="max-w-4xl mx-auto px-4 py-20">
-                <div class="overflow-x-auto no-scrollbar mb-12 border-b border-nordic-border">
-                    <div class="flex w-max mx-auto space-x-8">
-                        ${t.days.map((d, i) => `
-                            <button id="tab-${esc(d.id)}" data-day="${esc(d.id)}" style="--tab-color:var(--c-${esc(d.color || 'accent1')})"
-                                class="day-tab pb-3 px-2 font-serif text-lg transition-all focus:outline-none whitespace-nowrap">Day ${i + 1}. ${esc(d.tab || '')}</button>`).join('')}
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10 border-b border-nordic-border pb-4">
+                    <div class="overflow-x-auto no-scrollbar">
+                        <div class="flex w-max space-x-6">
+                            ${t.days.map((d, i) => `
+                                <button id="tab-${esc(d.id)}" data-day="${esc(d.id)}" style="--tab-color:var(--c-${esc(d.color || 'accent1')})"
+                                    class="day-tab pb-2 px-1 font-serif text-base sm:text-lg transition-all focus:outline-none whitespace-nowrap">Day ${i + 1}. ${esc(d.tab || '')}</button>`).join('')}
+                        </div>
                     </div>
+                    <button type="button" id="btn-toggle-all-days"
+                        class="day-pill-btn self-start sm:self-auto px-3.5 py-1.5 rounded-full border border-nordic-border bg-white text-xs text-nordic-text hover:border-nordic-accent1 whitespace-nowrap flex items-center gap-1.5">
+                        <i class="fa-solid fa-layer-group text-[11px]"></i>
+                        <span>展開全部天數</span>
+                    </button>
                 </div>
-                ${t.days.map(dayTpl).join('')}
+                ${t.days.map((d, i) => dayTpl(d, i)).join('')}
             </section>`;
     }
 
-    function dayTpl(d) {
+    function dayTpl(d, idx) {
         const color = d.color || 'accent1';
         const items = d.items || [];
+        const ov = d.overview || {};
+        const hasMap = !!d.map?.stops?.length;
         return `
-            <div id="${esc(d.id)}" class="day-content hidden">
-                <div class="text-center mb-10">
-                    <h3 class="text-xl font-serif mb-2">${esc(d.title || '')}</h3>
-                    ${d.path ? `<p class="text-sm text-nordic-muted">${esc(d.path)}</p>` : ''}
+            <div id="${esc(d.id)}" class="day-content hidden mb-14 last:mb-0">
+                <div class="bg-white rounded-2xl border border-nordic-border p-6 mb-10 shadow-sm">
+                    <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                        <div>
+                            <div class="text-xs font-medium tracking-[0.2em] text-nordic-${esc(color)} uppercase mb-1.5">Day ${idx + 1} · ${esc(d.tab || '')}</div>
+                            <h3 class="text-xl font-serif font-medium text-nordic-text mb-2">${esc(d.title || '')}</h3>
+                            ${d.path ? `<p class="text-xs sm:text-sm text-nordic-muted leading-relaxed">${esc(d.path)}</p>` : ''}
+                        </div>
+                        ${hasMap ? `
+                            <button type="button" data-sync-map="${esc(d.id)}"
+                                class="self-start px-3.5 py-2 rounded-xl bg-nordic-bg border border-nordic-border text-xs font-medium text-nordic-text hover:border-nordic-${esc(color)} hover:text-nordic-${esc(color)} transition-colors whitespace-nowrap flex items-center gap-1.5 flex-shrink-0">
+                                <i class="fa-solid fa-map-location-dot"></i>
+                                <span>查看 Day ${idx + 1} 地圖</span>
+                            </button>` : ''}
+                    </div>
+                    ${(ov.transport || ov.pace || ov.alert) ? `
+                        <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-nordic-border/70 text-[11px]">
+                            ${ov.transport ? `<span class="px-2.5 py-1 rounded-full bg-nordic-bg border border-nordic-border text-nordic-text"><i class="fa-solid fa-route mr-1 text-nordic-${esc(color)}"></i>${esc(ov.transport)}</span>` : ''}
+                            ${ov.pace ? `<span class="px-2.5 py-1 rounded-full bg-nordic-bg border border-nordic-border text-nordic-muted"><i class="fa-regular fa-clock mr-1"></i>${esc(ov.pace)}</span>` : ''}
+                            ${ov.alert ? `<span class="px-2.5 py-1 rounded-full bg-nordic-accent1/10 border border-nordic-accent1/30 text-nordic-accent1 font-medium"><i class="fa-regular fa-bell mr-1"></i>${esc(ov.alert)}</span>` : ''}
+                        </div>` : ''}
                 </div>
                 <div class="timeline-container">
                     ${items.map((it, i) => itemTpl(it, color, i === items.length - 1)).join('')}
@@ -368,19 +517,42 @@ ${list}
     }
 
     function itemTpl(it, color, last) {
-        const hasExtra = it.list?.length || it.rainPlan || it.stay;
+        const hasExtra = it.list?.length || it.rainPlan;
         const list = it.list?.length
-            ? `<ul class="text-sm text-nordic-text space-y-2 ${it.rainPlan || it.stay ? 'mb-3' : ''}">${it.list.map((li) => listItemTpl(li, color)).join('')}</ul>`
+            ? `<ul class="text-sm text-nordic-text space-y-2 ${it.rainPlan ? 'mb-3' : ''}">${it.list.map((li) => listItemTpl(li, color)).join('')}</ul>`
             : '';
+        const firstMapUrl = it.mapUrl || (it.list || []).find((li) => typeof li === 'object' && li.url)?.url || '';
+        const categoryIcons = {
+            '景點': 'fa-camera-retro',
+            '美食': 'fa-utensils',
+            '交通': 'fa-train-subway',
+            '購物': 'fa-bag-shopping',
+            '體驗': 'fa-sparkles',
+            '咖啡': 'fa-mug-hot',
+        };
+        const catIcon = categoryIcons[it.category] || 'fa-location-dot';
+        const hasBadges = it.category || it.transport || it.booking;
         return `
             <div class="timeline-item ${last ? '' : 'pb-10'}" style="--dot:var(--c-${esc(color)})">
-                <div class="text-xs text-nordic-${esc(color)} font-medium tracking-widest mb-1">${esc(it.time || '')}</div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <div class="text-xs text-nordic-${esc(color)} font-medium tracking-widest">${esc(it.time || '')}</div>
+                    ${firstMapUrl ? `
+                        <a href="${esc(firstMapUrl)}" target="_blank" rel="noopener noreferrer"
+                            class="text-[11px] px-2.5 py-0.5 rounded-full bg-white border border-nordic-border text-nordic-muted hover:text-nordic-${esc(color)} hover:border-nordic-${esc(color)} transition-colors inline-flex items-center gap-1">
+                            <i class="fa-solid fa-location-arrow text-[9px]"></i> 地圖導航
+                        </a>` : ''}
+                </div>
                 <h4 class="text-lg font-serif mb-2">${esc(it.title || '')}</h4>
                 <div class="bg-white p-5 rounded-xl border border-nordic-border shadow-sm">
+                    ${hasBadges ? `
+                        <div class="flex flex-wrap gap-1.5 mb-3 pb-3 border-b border-nordic-border/60 text-[11px]">
+                            ${it.category ? `<span class="px-2.5 py-0.5 rounded-full bg-nordic-bg border border-nordic-border text-nordic-text font-medium"><i class="fa-solid ${catIcon} mr-1 text-nordic-${esc(color)}"></i>${esc(it.category)}</span>` : ''}
+                            ${it.transport ? `<span class="px-2.5 py-0.5 rounded-full bg-nordic-bg text-nordic-muted border border-nordic-border/70"><i class="fa-solid fa-person-walking-arrow-right mr-1"></i>${esc(it.transport)}</span>` : ''}
+                            ${it.booking ? `<span class="px-2.5 py-0.5 rounded-full bg-nordic-accent1/10 text-nordic-accent1 border border-nordic-accent1/25 font-medium"><i class="fa-solid fa-ticket mr-1"></i>${esc(it.booking)}</span>` : ''}
+                        </div>` : ''}
                     ${it.desc ? `<p class="text-sm text-nordic-muted leading-relaxed ${hasExtra ? 'mb-3' : ''}">${it.desc}</p>` : ''}
                     ${list}
-                    ${it.rainPlan ? `<div class="text-xs bg-nordic-bg px-3 py-2 rounded-lg inline-flex text-nordic-text ${it.stay ? 'mb-3' : ''}"><i class="fa-solid fa-cloud-rain mr-2 text-nordic-muted mt-0.5"></i> 雨天備案：${esc(it.rainPlan)}</div>` : ''}
-                    ${it.stay ? `<p class="text-xs text-nordic-muted"><i class="fa-solid fa-bed mr-1"></i> ${esc(it.stay)}</p>` : ''}
+                    ${it.rainPlan ? `<div class="text-xs bg-nordic-bg px-3 py-2 rounded-lg inline-flex text-nordic-text"><i class="fa-solid fa-cloud-rain mr-2 text-nordic-muted mt-0.5"></i> 雨天備案：${esc(it.rainPlan)}</div>` : ''}
                 </div>
             </div>`;
     }
@@ -394,41 +566,6 @@ ${list}
                 : `<span class="font-medium">${esc(li.name)}</span>`
             : '';
         return `<li>• ${label}${name}${esc(li.note || '')}</li>`;
-    }
-
-    function curatedTpl(t) {
-        const c = t.curated;
-        if (!c?.groups?.length) return '';
-        const cols = c.groups.length >= 3 ? 'md:grid-cols-3' : c.groups.length === 2 ? 'md:grid-cols-2' : '';
-        return `
-            <section id="curated" class="bg-white py-20 border-t border-nordic-border">
-                <div class="max-w-5xl mx-auto px-4">
-                    <div class="text-center mb-12">
-                        <h2 class="font-serif text-2xl md:text-3xl font-medium mb-3">${esc(c.title || '嚴選清單')}</h2>
-                        ${c.subtitle ? `<p class="text-nordic-muted text-sm font-light">${esc(c.subtitle)}</p>` : ''}
-                    </div>
-                    <div class="grid grid-cols-1 ${cols} gap-8">
-                        ${c.groups.map((g) => {
-                            const color = esc(g.color || 'accent1');
-                            return `
-                            <div class="border border-nordic-border rounded-2xl p-6 bg-nordic-bg/50">
-                                <h3 class="font-serif text-lg mb-4 flex items-center"><i class="fa-solid ${esc(g.icon || 'fa-star')} text-nordic-${color} mr-2"></i> ${esc(g.title)}</h3>
-                                <div class="space-y-4">
-                                    ${(g.items || []).map((item) => {
-                                        const tag = item.url ? 'a' : 'div';
-                                        const attrs = item.url ? `href="${esc(item.url)}" target="_blank" rel="noopener noreferrer"` : '';
-                                        return `
-                                        <${tag} ${attrs} class="block p-4 bg-white rounded-xl hover:shadow-md transition-shadow group">
-                                            <h4 class="font-medium text-nordic-text group-hover:text-nordic-${color} transition-colors">${esc(item.name)}</h4>
-                                            ${item.desc ? `<p class="text-xs text-nordic-muted mt-1">${esc(item.desc)}</p>` : ''}
-                                        </${tag}>`;
-                                    }).join('')}
-                                </div>
-                            </div>`;
-                        }).join('')}
-                    </div>
-                </div>
-            </section>`;
     }
 
     /* ---------- Interactive Map (Google Maps Tiles + Route Polyline) ---------- */
@@ -508,6 +645,12 @@ ${list}
         '札嘎其水產市場': [35.0967, 129.0306],
         '札嘎其市場': [35.0967, 129.0306],
         '田浦咖啡街': [35.1568, 129.0645],
+        'Skyline Luge 釜山斜坡滑車': [35.1918, 129.2175],
+        '釜山樂天世界': [35.1964, 129.2150],
+        '樂天東釜山奧特萊斯': [35.1922, 129.2125],
+        '龍頭山公園釜山塔': [35.1012, 129.0323],
+        '松島龍宮雲橋': [35.0610, 129.0226],
+        '松島天空步道': [35.0751, 129.0210],
     };
 
     // 韓國景點韓文官方名稱表（供 Naver Map 精準導航與地標對照）
@@ -561,6 +704,12 @@ ${list}
         '札嘎其水產市場': '자갈치시장',
         '札嘎其市場': '자갈치시장',
         '田浦咖啡街': '전포카페거리',
+        'Skyline Luge 釜山斜坡滑車': '스카이라인루지 부산',
+        '釜山樂天世界': '롯데월드 어드벤처 부산',
+        '樂天東釜山奧特萊斯': '롯데프리미엄아울렛 동부산점',
+        '龍頭山公園釜山塔': '부산타워',
+        '松島龍宮雲橋': '송도용궁구름다리',
+        '松島天空步道': '송도구름산책로',
     };
 
     function resolveCoords(stop) {
@@ -585,22 +734,78 @@ ${list}
         return null;
     }
 
-    function naverDirections(stops, mode = 'car') {
-        const list = Array.isArray(stops) ? stops : [stops];
-        const segments = list.map((stop) => {
-            const name = typeof stop === 'object' ? stop.name : stop;
-            const coords = resolveCoords(stop);
-            const kr = AtlasKoreaNames[name] || name;
-            if (coords) {
-                return `${coords[1]},${coords[0]},${encodeURIComponent(kr)}`;
+    function stopName(stop) {
+        return typeof stop === 'object' ? (stop.name || '') : String(stop || '');
+    }
+
+    function naverKoreanName(stop) {
+        const name = stopName(stop);
+        return AtlasKoreaNames[name] || name;
+    }
+
+    // 轉換 WGS84 (lat, lng) 至 Naver 網頁版使用的 EPSG:3857 (Web Mercator) 座標
+    function toWebMercator(lat, lng) {
+        const R = 6378137;
+        const x = (lng * Math.PI / 180) * R;
+        const clampedLat = Math.max(-85.05112878, Math.min(85.05112878, lat));
+        const sin = Math.sin(clampedLat * Math.PI / 180);
+        const y = (R / 2) * Math.log((1 + sin) / (1 - sin));
+        return [x.toFixed(2), y.toFixed(2)];
+    }
+
+    // 永久有效的 Naver Map 網頁版地點搜尋連結
+    function naverSearchUrl(stop) {
+        const kr = naverKoreanName(stop);
+        if (!kr) return 'https://map.naver.com/';
+        return `https://map.naver.com/p/search/${encodeURIComponent(kr)}`;
+    }
+
+    // Naver Map 手機 App 深層連結 (nmap://) — 支援 WGS84 精確座標兩點導航或單點目的地導航
+    function naverAppRouteUrl(fromStop, toStop, mode = 'car') {
+        const appname = encodeURIComponent((location.origin && location.origin !== 'null') ? location.origin : 'travel-atlas');
+        const toCoords = resolveCoords(toStop);
+        const toKr = naverKoreanName(toStop);
+        const params = [];
+
+        if (fromStop) {
+            const fromCoords = resolveCoords(fromStop);
+            const fromKr = naverKoreanName(fromStop);
+            if (fromCoords) {
+                params.push(`slat=${fromCoords[0]}`, `slng=${fromCoords[1]}`);
             }
-            return encodeURIComponent(kr);
-        });
-        if (segments.length === 0) return 'https://map.naver.com/p/directions';
-        if (segments.length === 1) {
-            return `https://map.naver.com/p/directions/-/${segments[0]}/-/${mode}`;
+            if (fromKr) params.push(`sname=${encodeURIComponent(fromKr)}`);
         }
-        return `https://map.naver.com/p/directions/${segments.join('/')}/-/${mode}`;
+
+        if (toCoords) {
+            params.push(`dlat=${toCoords[0]}`, `dlng=${toCoords[1]}`);
+        }
+        if (toKr) params.push(`dname=${encodeURIComponent(toKr)}`);
+        params.push(`appname=${appname}`);
+
+        return `nmap://route/${mode}?${params.join('&')}`;
+    }
+
+    function naverWebSegmentUrl(fromStop, toStop, mode = 'car') {
+        const fromCoords = fromStop ? resolveCoords(fromStop) : null;
+        const toCoords = toStop ? resolveCoords(toStop) : null;
+        if (fromCoords && toCoords) {
+            const [fx, fy] = toWebMercator(fromCoords[0], fromCoords[1]);
+            const [tx, ty] = toWebMercator(toCoords[0], toCoords[1]);
+            const fromSeg = `${fx},${fy},${encodeURIComponent(naverKoreanName(fromStop))}`;
+            const toSeg = `${tx},${ty},${encodeURIComponent(naverKoreanName(toStop))}`;
+            return `https://map.naver.com/p/directions/${fromSeg}/${toSeg}/-/${mode}`;
+        }
+        return naverSearchUrl(toStop || fromStop);
+    }
+
+    function naverDirections(stops, mode = 'car', isOverview = false) {
+        const list = (Array.isArray(stops) ? stops : [stops]).filter(Boolean);
+        if (list.length === 0) return 'https://map.naver.com/';
+        if (isOverview || list.length === 1) {
+            return naverSearchUrl(list[0]);
+        }
+        // 多站路線預設使用「當日起點 ➔ 終點」的 Web Mercator 網頁路線，並於地圖下方提供完整逐段導航
+        return naverWebSegmentUrl(list[0], list[list.length - 1], mode);
     }
 
     let currentTrip = null;
@@ -659,14 +864,16 @@ ${list}
         const firstEntry = entries[0];
         const firstEmbedUrl = firstEntry.embedUrl || maps.embed(firstEntry.stops);
         const firstNavUrl = isKorea
-            ? (firstEntry.naverUrl || naverDirections(firstEntry.stops, 'car'))
+            ? (firstEntry.naverUrl || naverDirections(firstEntry.stops, 'car', !!firstEntry.byDay))
             : (firstEntry.navUrl || maps.nav(firstEntry.stops));
 
         const mainTitle = isEmbedMode ? 'Google Maps 實境路線預覽' : (isKorea ? 'Naver Map 實境導航路線' : 'Google Maps 實境導航');
         const mainSubtitle = isKorea
-            ? '繁體中文地圖預覽標記，點擊可開啟 Naver Map 當地即時導航'
+            ? '繁體中文地圖預覽標記，支援永久地點搜尋與逐段 Naver 導航（含手機 App nmap://）'
             : '點擊左側路線卡片切換實境路線，或點擊地圖右上角開啟完整導航';
-        const openBtnLabel = isKorea ? '在 Naver Map 開啟導航' : '在 Google Maps 開啟完整導航';
+        const openBtnLabel = isKorea
+            ? (firstEntry.byDay ? '在 Naver Map 搜尋首站' : '在 Naver Map 開啟路線')
+            : '在 Google Maps 開啟完整導航';
         const openBtnIcon = isKorea ? 'fa-solid fa-location-arrow text-emerald-600' : 'fa-brands fa-google text-nordic-accent1';
         const badgeText = isKorea
             ? 'Naver Map 導航 ＆ 繁體中文實境地圖'
@@ -682,9 +889,9 @@ ${list}
                     <div class="w-full lg:w-1/3 flex flex-col space-y-4">
                         ${entries.map((e, i) => {
                             const navUrl = isKorea
-                                ? (e.naverUrl || naverDirections(e.stops, 'car'))
+                                ? (e.naverUrl || naverDirections(e.stops, 'car', !!e.byDay))
                                 : (e.navUrl || maps.nav(e.stops));
-                            const navLabel = isKorea ? 'Naver 導航' : 'Google 導航';
+                            const navLabel = isKorea ? (e.byDay ? 'Naver 定位' : 'Naver 路線') : 'Google 導航';
                             return `
                             <div role="button" tabindex="0" data-map="${esc(e.key)}" id="btn-map-${esc(e.key)}"
                                 class="map-card ${i === 0 ? 'is-active' : ''} p-5 bg-white border rounded-xl transition-all text-left group focus:outline-none cursor-pointer">
@@ -703,32 +910,85 @@ ${list}
                             </div>`;
                         }).join('')}
                     </div>
-                    <div class="w-full lg:w-2/3 h-[450px] md:h-[600px] rounded-2xl overflow-hidden border border-nordic-border shadow-[0_4px_20px_rgba(0,0,0,0.06)] relative bg-nordic-bg">
-                        ${isEmbedMode ? `
-                            <iframe id="gmaps-preview-frame"
-                                class="w-full h-full border-0 rounded-2xl"
-                                src="${esc(firstEmbedUrl)}"
-                                loading="lazy"
-                                allowfullscreen
-                                referrerpolicy="no-referrer-when-downgrade">
-                            </iframe>
-                        ` : `
-                            <div id="interactive-map" class="w-full h-full z-0"></div>
-                            <div id="map-legend" class="map-legend hidden absolute top-4 left-4 z-[400]"></div>
-                        `}
-                        <div class="absolute top-4 right-4 z-[400]">
-                            <a id="btn-open-gmaps" href="${esc(firstNavUrl)}" target="_blank" rel="noopener noreferrer"
-                               class="px-4 py-2 rounded-full bg-white/95 backdrop-blur text-nordic-text border border-nordic-border shadow-md text-xs font-medium hover:text-nordic-accent1 hover:border-nordic-accent1 transition-all flex items-center gap-2">
-                                <i class="${openBtnIcon}"></i>
-                                <span>${openBtnLabel}</span>
-                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-70"></i>
-                            </a>
+                    <div class="w-full lg:w-2/3 flex flex-col gap-4">
+                        <div class="w-full h-[450px] md:h-[600px] rounded-2xl overflow-hidden border border-nordic-border shadow-[0_4px_20px_rgba(0,0,0,0.06)] relative bg-nordic-bg">
+                            ${isEmbedMode ? `
+                                <iframe id="gmaps-preview-frame"
+                                    class="w-full h-full border-0 rounded-2xl"
+                                    src="${esc(firstEmbedUrl)}"
+                                    loading="lazy"
+                                    allowfullscreen
+                                    referrerpolicy="no-referrer-when-downgrade">
+                                </iframe>
+                            ` : `
+                                <div id="interactive-map" class="w-full h-full z-0"></div>
+                                <div id="map-legend" class="map-legend hidden absolute top-4 left-4 z-[400]"></div>
+                            `}
+                            <div class="absolute top-4 right-4 z-[400]">
+                                <a id="btn-open-gmaps" href="${esc(firstNavUrl)}" target="_blank" rel="noopener noreferrer"
+                                   class="px-4 py-2 rounded-full bg-white/95 backdrop-blur text-nordic-text border border-nordic-border shadow-md text-xs font-medium hover:text-nordic-accent1 hover:border-nordic-accent1 transition-all flex items-center gap-2">
+                                    <i class="${openBtnIcon}"></i>
+                                    <span id="btn-open-gmaps-label">${openBtnLabel}</span>
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-70"></i>
+                                </a>
+                            </div>
+                            <div class="absolute bottom-4 left-4 z-[400] px-3 py-1.5 rounded-lg bg-white/90 backdrop-blur border border-nordic-border text-[11px] text-nordic-muted shadow-sm flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-nordic-accent1 animate-pulse"></span>
+                                <span>${badgeText}</span>
+                            </div>
                         </div>
-                        <div class="absolute bottom-4 left-4 z-[400] px-3 py-1.5 rounded-lg bg-white/90 backdrop-blur border border-nordic-border text-[11px] text-nordic-muted shadow-sm flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-nordic-accent1 animate-pulse"></span>
-                            <span>${badgeText}</span>
-                        </div>
+                        ${isKorea ? `<div id="map-segments" class="bg-white rounded-2xl border border-nordic-border p-5 shadow-sm"></div>` : ''}
                     </div>
+                </div>
+            </section>`;
+    }
+
+    function recommendationsTpl(t) {
+        const rec = t.recommendations;
+        const articles = rec?.articles || (Array.isArray(rec) ? rec : []);
+        if (!articles.length) return '';
+
+        return `
+            <section id="recommendations" class="max-w-6xl mx-auto px-4 py-20 border-t border-nordic-border">
+                <div class="text-center mb-14">
+                    <span class="text-nordic-accent1 font-medium tracking-[0.3em] text-xs uppercase mb-2 block">Curated Travel Blogs & Guides</span>
+                    <h2 class="font-serif text-2xl md:text-3xl font-medium mb-3">${esc(rec.title || '沿路精選旅誌與玩樂指南')}</h2>
+                    <p class="text-nordic-muted text-sm font-light max-w-2xl mx-auto leading-relaxed">${esc(rec.subtitle || '精選知名旅遊部落客實測攻略，帶您深入了解行程沿線好玩景點、拍照打卡與私房美味')}</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    ${articles.map((a, i) => `
+                        <a href="${esc(a.url || '#')}" target="_blank" rel="noopener noreferrer"
+                           class="recommendation-card group block bg-white rounded-2xl p-6 border border-nordic-border hover:border-nordic-accent1/70 transition-all duration-300 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-nordic-bg text-nordic-accent1 border border-nordic-border/70">
+                                        ${esc(a.category || `精選 ${i + 1}`)}
+                                    </span>
+                                    <span class="text-xs text-nordic-muted flex items-center">
+                                        <i class="fa-solid fa-feather-pointed mr-1 text-nordic-accent1/80 text-[11px]"></i>
+                                        ${esc(a.blogger || '旅遊部落客')}
+                                    </span>
+                                </div>
+                                <h3 class="font-serif text-lg font-medium text-nordic-text group-hover:text-nordic-accent1 transition-colors leading-snug mb-3">
+                                    ${esc(a.title)}
+                                </h3>
+                                <p class="text-xs text-nordic-muted leading-relaxed font-light mb-5">
+                                    ${esc(a.desc)}
+                                </p>
+                            </div>
+                            <div>
+                                ${a.tags?.length ? `
+                                    <div class="flex flex-wrap gap-1.5 mb-4">
+                                        ${a.tags.map((tag) => `<span class="text-[10px] px-2 py-0.5 rounded bg-nordic-bg text-nordic-muted">#${esc(tag)}</span>`).join('')}
+                                    </div>
+                                ` : ''}
+                                <div class="pt-3 border-t border-nordic-border/60 flex items-center justify-between text-xs text-nordic-accent1 font-medium group-hover:underline">
+                                    <span>閱讀完整部落格攻略</span>
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                                </div>
+                            </div>
+                        </a>
+                    `).join('')}
                 </div>
             </section>`;
     }
@@ -838,12 +1098,17 @@ ${list}
         drawMarkers();
 
         const btnOpenGmaps = document.getElementById('btn-open-gmaps');
+        const btnOpenGmapsLabel = document.getElementById('btn-open-gmaps-label');
         if (btnOpenGmaps) {
             const navUrl = isKorea
-                ? (entry.naverUrl || naverDirections(entry.stops, 'car'))
+                ? (entry.naverUrl || naverDirections(entry.stops, 'car', isOverview))
                 : (entry.navUrl || maps.nav(entry.stops.map((s) => (typeof s === 'object' ? s.name : s))));
             btnOpenGmaps.href = navUrl;
         }
+        if (btnOpenGmapsLabel && isKorea) {
+            btnOpenGmapsLabel.textContent = isOverview ? '在 Naver Map 搜尋首站' : '在 Naver Map 開啟路線';
+        }
+        if (isKorea) renderNaverSegments(entry);
 
         setTimeout(() => leafletMap?.invalidateSize(), 150);
     }
@@ -901,8 +1166,9 @@ ${list}
                     ${g.items.map((i) => {
                         const krName = AtlasKoreaNames[i.name] || '';
                         const searchUrl = isKorea
-                            ? naverDirections([i.name], 'car')
+                            ? naverSearchUrl(i.name)
                             : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.name)}`;
+                        const appRouteUrl = isKorea ? naverAppRouteUrl(null, i.name, 'car') : '';
                         return `
                         <div>
                             <div class="text-[10px] tracking-wider text-nordic-muted uppercase">
@@ -910,10 +1176,17 @@ ${list}
                             </div>
                             <div class="font-serif font-medium text-sm text-nordic-text mt-0.5">${esc(i.name)}</div>
                             ${krName ? `<div class="text-[11px] text-nordic-muted mt-0.5 font-sans">${esc(krName)}</div>` : ''}
-                            <a href="${esc(searchUrl)}" target="_blank" rel="noopener noreferrer"
-                               class="mt-1 text-xs text-nordic-accent1 font-medium hover:underline inline-flex items-center gap-1">
-                                在 ${providerName} 開啟導航 <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
-                            </a>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                                <a href="${esc(searchUrl)}" target="_blank" rel="noopener noreferrer"
+                                   class="text-xs text-nordic-accent1 font-medium hover:underline inline-flex items-center gap-1">
+                                    ${isKorea ? 'Naver 地點搜尋' : `在 ${providerName} 開啟導航`} <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                                </a>
+                                ${appRouteUrl ? `
+                                    <a href="${esc(appRouteUrl)}"
+                                       class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium hover:bg-emerald-100 inline-flex items-center gap-1">
+                                        <i class="fa-solid fa-mobile-screen-button text-[9px]"></i> App 導航
+                                    </a>` : ''}
+                            </div>
                         </div>`;
                     }).join('')}
                 </div>`;
@@ -932,6 +1205,88 @@ ${list}
             }
             mapLayers.markersLayer.addLayer(marker);
         });
+    }
+
+    // 韓國行程專用：於地圖下方渲染「永久地點搜尋 ＋ 逐段 Naver 導航（含手機 App nmap://）」
+    function renderNaverSegments(entry) {
+        const container = document.getElementById('map-segments');
+        if (!container || !entry) return;
+
+        if (entry.byDay) {
+            const dayCards = Object.values(currentMapEntries).filter((e) => e.key !== 'overview');
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div>
+                        <div class="text-xs font-medium text-nordic-text flex items-center gap-1.5">
+                            <i class="fa-solid fa-location-arrow text-emerald-600"></i>
+                            <span>Naver Map 逐段導航（穩定免短網址版）</span>
+                        </div>
+                        <p class="text-[11px] text-nordic-muted mt-0.5">點選左側或下方任一天數，即可展開當天「站對站」網頁路線與手機 Naver Map App (nmap://) 一鍵導航。</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    ${dayCards.map((d) => `
+                        <button type="button" data-map="${esc(d.key)}"
+                            class="px-3 py-1.5 rounded-xl bg-nordic-bg border border-nordic-border text-xs text-nordic-text hover:border-nordic-accent1 transition-colors inline-flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full" style="background:${esc(d.hex || '#C68B7C')}"></span>
+                            <span>Day ${d.dayNo}・${esc(d.dayTab || d.title)}</span>
+                        </button>`).join('')}
+                </div>`;
+            return;
+        }
+
+        const stops = (entry.stops || []).map(stopName).filter(Boolean);
+        const pairs = [];
+        for (let i = 0; i < stops.length - 1; i++) {
+            pairs.push({ idx: i + 1, from: stops[i], to: stops[i + 1] });
+        }
+
+        container.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-nordic-border/70">
+                <div>
+                    <div class="text-xs font-medium text-nordic-text flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${esc(entry.hex || '#C68B7C')}"></span>
+                        <span>${esc(entry.title)} — 逐段導航與單點定位</span>
+                    </div>
+                    <p class="text-[11px] text-nordic-muted mt-0.5">手機可點「App 導航」直接喚起 Naver Map（含精確經緯度）；桌機可使用「網頁路線」或「地點搜尋」。</p>
+                </div>
+            </div>
+            ${pairs.length ? `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-4">
+                    ${pairs.map((p) => {
+                        const webUrl = naverWebSegmentUrl(p.from, p.to, 'car');
+                        const appCarUrl = naverAppRouteUrl(p.from, p.to, 'car');
+                        const appTransitUrl = naverAppRouteUrl(p.from, p.to, 'public');
+                        return `
+                        <div class="p-3 rounded-xl bg-nordic-bg/70 border border-nordic-border flex flex-col justify-between gap-2">
+                            <div class="text-xs font-medium text-nordic-text">
+                                <span class="text-[10px] text-nordic-muted mr-1">#${p.idx}</span>${esc(p.from)} <i class="fa-solid fa-arrow-right text-[10px] text-nordic-muted mx-1"></i> ${esc(p.to)}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <a href="${esc(appCarUrl)}"
+                                   class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-medium hover:bg-emerald-700 transition-colors inline-flex items-center gap-1">
+                                    <i class="fa-solid fa-car text-[10px]"></i> App 開車/搭車
+                                </a>
+                                <a href="${esc(appTransitUrl)}"
+                                   class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 text-[11px] font-medium hover:bg-emerald-50 transition-colors inline-flex items-center gap-1">
+                                    <i class="fa-solid fa-train-subway text-[10px]"></i> App 大眾運輸
+                                </a>
+                                <a href="${esc(webUrl)}" target="_blank" rel="noopener noreferrer"
+                                   class="px-2.5 py-1 rounded-lg bg-white border border-nordic-border text-nordic-text text-[11px] hover:border-nordic-accent1 hover:text-nordic-accent1 transition-colors inline-flex items-center gap-1">
+                                    網頁路線 <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                                </a>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>` : ''}
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] text-nordic-muted mr-1">單站永久搜尋：</span>
+                ${stops.map((s, idx) => `
+                    <a href="${esc(naverSearchUrl(s))}" target="_blank" rel="noopener noreferrer"
+                       class="text-[11px] px-2.5 py-1 rounded-full bg-white border border-nordic-border text-nordic-text hover:border-nordic-accent1 hover:text-nordic-accent1 transition-colors inline-flex items-center gap-1">
+                        <span class="font-bold text-nordic-accent1">${idx + 1}</span>${esc(s)}
+                    </a>`).join('')}
+            </div>`;
     }
 
     // 總覽圖例：每天一列（顏色＋Day 編號），滑過高亮該日路線、點擊切換到單日地圖
@@ -970,14 +1325,19 @@ ${list}
         const isEmbedMode = (currentTrip?.mapMode === 'google-embed') || (currentTrip?.region === 'taiwan' && currentTrip?.mapMode !== 'interactive');
         const isKorea = currentTrip?.region === 'korea' || currentTrip?.mapProvider === 'naver';
         const navUrl = isKorea
-            ? (entry.naverUrl || naverDirections(entry.stops, 'car'))
+            ? (entry.naverUrl || naverDirections(entry.stops, 'car', !!entry.byDay))
             : (entry.navUrl || maps.nav(entry.stops));
         const embedUrl = entry.embedUrl || maps.embed(entry.stops);
 
         const btnOpenGmaps = document.getElementById('btn-open-gmaps');
+        const btnOpenGmapsLabel = document.getElementById('btn-open-gmaps-label');
         if (btnOpenGmaps) {
             btnOpenGmaps.href = navUrl;
         }
+        if (btnOpenGmapsLabel && isKorea) {
+            btnOpenGmapsLabel.textContent = entry.byDay ? '在 Naver Map 搜尋首站' : '在 Naver Map 開啟路線';
+        }
+        if (isKorea) renderNaverSegments(entry);
 
         if (isEmbedMode) {
             const frame = document.getElementById('gmaps-preview-frame');
@@ -989,7 +1349,34 @@ ${list}
         }
     }
 
-    function showDay(dayId) {
+    let allDaysExpanded = false;
+
+    function updateToggleAllBtn() {
+        const btn = document.getElementById('btn-toggle-all-days');
+        if (!btn) return;
+        btn.classList.toggle('is-active', allDaysExpanded);
+        btn.innerHTML = allDaysExpanded
+            ? '<i class="fa-solid fa-compress text-[11px]"></i><span>切回單日分頁</span>'
+            : '<i class="fa-solid fa-layer-group text-[11px]"></i><span>展開全部天數</span>';
+    }
+
+    function toggleAllDays(forceState) {
+        allDaysExpanded = typeof forceState === 'boolean' ? forceState : !allDaysExpanded;
+        updateToggleAllBtn();
+        if (allDaysExpanded) {
+            document.querySelectorAll('.day-content').forEach((el) => {
+                el.classList.remove('hidden');
+                el.classList.add('fade-in');
+            });
+            document.querySelectorAll('.day-tab').forEach((el) => el.classList.remove('tab-active'));
+        } else if (currentTrip?.days?.length) {
+            showDay(currentTrip.days[0].id, { syncMap: false });
+        }
+    }
+
+    function showDay(dayId, { syncMap = true } = {}) {
+        allDaysExpanded = false;
+        updateToggleAllBtn();
         document.querySelectorAll('.day-content').forEach((el) => {
             el.classList.add('hidden');
             el.classList.remove('fade-in');
@@ -1000,6 +1387,10 @@ ${list}
         if (!content) return;
         content.classList.remove('hidden');
         setTimeout(() => content.classList.add('fade-in'), 10);
+
+        if (syncMap && currentMapEntries[dayId]) {
+            changeMap(dayId);
+        }
     }
 
     function renderNotFound() {
@@ -1023,9 +1414,28 @@ ${list}
             document.getElementById(scrollBtn.dataset.scroll)?.scrollIntoView({ behavior: 'smooth' });
             return;
         }
+        const toggleAllBtn = e.target.closest('#btn-toggle-all-days');
+        if (toggleAllBtn) {
+            toggleAllDays();
+            return;
+        }
+        const jumpDayBtn = e.target.closest('[data-jump-day]');
+        if (jumpDayBtn) {
+            const targetDay = jumpDayBtn.dataset.jumpDay;
+            showDay(targetDay, { syncMap: true });
+            document.getElementById('itinerary')?.scrollIntoView({ behavior: 'smooth' });
+            return;
+        }
+        const syncMapBtn = e.target.closest('[data-sync-map]');
+        if (syncMapBtn) {
+            const targetDay = syncMapBtn.dataset.syncMap;
+            changeMap(targetDay);
+            document.getElementById('map-route')?.scrollIntoView({ behavior: 'smooth' });
+            return;
+        }
         const dayBtn = e.target.closest('[data-day]');
         if (dayBtn) {
-            showDay(dayBtn.dataset.day);
+            showDay(dayBtn.dataset.day, { syncMap: true });
             return;
         }
         const legendBtn = e.target.closest('[data-legend-day]');
@@ -1048,6 +1458,13 @@ ${list}
     });
 
     document.addEventListener('keydown', (e) => {
+        const jumpBtn = e.target.closest?.('[data-jump-day]');
+        if (jumpBtn && (e.key === 'Enter' || e.key === ' ') && e.target === jumpBtn) {
+            e.preventDefault();
+            showDay(jumpBtn.dataset.jumpDay, { syncMap: true });
+            document.getElementById('itinerary')?.scrollIntoView({ behavior: 'smooth' });
+            return;
+        }
         const mapBtn = e.target.closest?.('[data-map]');
         if (mapBtn && (e.key === 'Enter' || e.key === ' ') && e.target === mapBtn) {
             e.preventDefault();

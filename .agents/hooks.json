@@ -1,0 +1,16 @@
+{
+  "trip-auto-validate": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./scripts/post-edit-validate.js",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

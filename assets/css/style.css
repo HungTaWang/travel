@@ -428,6 +428,53 @@ header[id] {
     flex-shrink: 0;
 }
 
+/* ---------- At-a-Glance Overview & Badges ---------- */
+.snapshot-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+    .snapshot-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .snapshot-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.matrix-row {
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.matrix-row:hover {
+    background-color: rgba(250, 247, 242, 0.9);
+}
+
+.day-pill-btn {
+    transition: all 0.2s ease;
+}
+
+.day-pill-btn.is-active {
+    background-color: var(--c-text);
+    color: #ffffff;
+    border-color: var(--c-text);
+}
+
+/* ---------- Recommendation Cards ---------- */
+.recommendation-card {
+    box-shadow: 0 4px 20px rgba(60, 54, 51, 0.04);
+}
+
+.recommendation-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px -10px rgba(60, 54, 51, 0.12);
+}
+
 @media (prefers-reduced-motion: reduce) {
 
     *,
