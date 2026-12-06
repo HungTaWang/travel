@@ -1,0 +1,25 @@
+{
+  "name": "travel",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Static travel itinerary planner with region overview, interactive maps, and route validation.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HungTaWang/travel.git"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "test": "node .agents/skills/trip-workflow/scripts/validate-trips.js",
+    "check": "npm run format:check && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "eslint": "^9.39.4",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.4.0",
+    "prettier": "^3.8.1"
+  }
+}

@@ -1,8 +1,23 @@
+# Dependencies
+node_modules/
+
+# Caches & logs
+.eslintcache
+*.log
+npm-debug.log*
+
+# Auto-generated agent validation output
+.agents/validation-report.md
+
+# Scratch / environment
+scratch/
+.env
+.env.*
+!.env.example
+
 # Editor / OS
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 .idea/
 .DS_Store
 Thumbs.db
-
-# Logs
-*.log

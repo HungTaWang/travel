@@ -1,0 +1,19 @@
+# Git hooks managed by lefthook (https://github.com/evilmartians/lefthook)
+# Install once: npx lefthook install
+
+pre-commit:
+  parallel: true
+  commands:
+    prettier:
+      glob: '*.{js,mjs,css,json,md,html}'
+      run: npx prettier --check {staged_files}
+    eslint:
+      glob: '*.{js,mjs}'
+      run: npx eslint --max-warnings 0 {staged_files}
+    validate-trips:
+      run: npm test
+
+commit-msg:
+  commands:
+    commitlint:
+      run: npx --no -- commitlint --edit {1}

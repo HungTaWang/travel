@@ -30,23 +30,35 @@ try {
 
   const agentsDir = path.resolve(__dirname, '..');
   const rootDir = path.resolve(agentsDir, '..');
-  const validatorPath = path.join(agentsDir, 'skills', 'trip-workflow', 'scripts', 'validate-trips.js');
+  const validatorPath = path.join(
+    agentsDir,
+    'skills',
+    'trip-workflow',
+    'scripts',
+    'validate-trips.js',
+  );
   const reportPath = path.join(agentsDir, 'validation-report.md');
 
   let reportContent = '';
   try {
-    reportContent = execFileSync(process.execPath, [validatorPath, '--root', rootDir, '--markdown'], {
-      encoding: 'utf8',
-    });
+    reportContent = execFileSync(
+      process.execPath,
+      [validatorPath, '--root', rootDir, '--markdown'],
+      {
+        encoding: 'utf8',
+      },
+    );
   } catch (execErr) {
     // 驗證腳本偵測到錯誤時會以 exit code 1 結束，但 stdout 仍包含完整 Markdown 報告
-    reportContent = execErr.stdout ? String(execErr.stdout) : `# Travel Atlas 驗證失敗\n\n\`\`\`\n${execErr.message}\n\`\`\`\n`;
+    reportContent = execErr.stdout
+      ? String(execErr.stdout)
+      : `# Travel Atlas 驗證失敗\n\n\`\`\`\n${execErr.message}\n\`\`\`\n`;
   }
 
   if (reportContent) {
     fs.writeFileSync(reportPath, reportContent.trimEnd() + '\n', 'utf8');
   }
-} catch (_) {
+} catch {
   // 靜默容錯，避免鉤子影響正常檔案操作
 }
 
