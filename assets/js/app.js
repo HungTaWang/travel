@@ -127,7 +127,6 @@
 
         const trips = A.listTrips();
         const regions = regionId === 'all' ? A.regions : A.regions.filter((r) => r.id === regionId);
-        const areaCount = new Set(trips.map((t) => t.area)).size;
 
         const chip = (id, label, count) => `
             <a href="${id === 'all' ? '#/' : `#/region/${id}`}" id="chip-${id}"
@@ -144,7 +143,6 @@
                 <div class="flex justify-center gap-10 mt-12 text-center">
                     ${[
                         [trips.length, '段旅程'],
-                        [areaCount, '個目的地'],
                         [A.regions.length, '個國家／地區'],
                     ].map(([n, l]) => `
                         <div>

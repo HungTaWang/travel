@@ -42,6 +42,8 @@ window.TravelAtlas = {
 
     tripFiles: [
         'trips/taiwan/yilan-hualien-3d2n.js',
+        'trips/taiwan/taipei-relax-3d2n.js',
+        'trips/taiwan/taichung-4d3n.js',
         'trips/taiwan/tainan-2d1n.js',
         'trips/taiwan/tainan-beach-2d1n.js',
         'trips/taiwan/taitung-3d2n.js',
