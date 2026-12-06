@@ -2,485 +2,497 @@
    旅圖集 Travel Atlas — 共用樣式
    ============================================================ */
 :root {
-    --c-bg: #FAF7F2;
-    --c-text: #3C3633;
-    --c-muted: #938A84;
-    --c-accent1: #C68B7C;
-    --c-accent2: #8FA0A8;
-    --c-accent3: #D8C2AD;
-    --c-accent4: #9AA89B;
-    --c-border: #EFEAE2;
+  --c-bg: #faf7f2;
+  --c-text: #3c3633;
+  --c-muted: #938a84;
+  --c-accent1: #c68b7c;
+  --c-accent2: #8fa0a8;
+  --c-accent3: #d8c2ad;
+  --c-accent4: #9aa89b;
+  --c-border: #efeae2;
 }
 
 html {
-    scroll-behavior: smooth;
+  scroll-behavior: smooth;
 }
 
 body {
-    background-color: var(--c-bg);
-    color: var(--c-text);
+  background-color: var(--c-bg);
+  color: var(--c-text);
 }
 
 section[id],
 header[id] {
-    scroll-margin-top: 4.5rem;
+  scroll-margin-top: 4.5rem;
 }
 
 .view-enter {
-    animation: viewEnter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: viewEnter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes viewEnter {
-    from {
-        opacity: 0;
-        transform: translateY(12px);
-    }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ---------- 首頁 Hero ---------- */
 .atlas-hero {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .atlas-hero .blob {
-    position: absolute;
-    border-radius: 9999px;
-    filter: blur(70px);
-    opacity: 0.55;
-    z-index: -1;
-    animation: drift 18s ease-in-out infinite alternate;
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.55;
+  z-index: -1;
+  animation: drift 18s ease-in-out infinite alternate;
 }
 
 .atlas-hero .blob-1 {
-    width: 440px;
-    height: 440px;
-    background: #F5E3D8;
-    top: -120px;
-    left: -80px;
+  width: 440px;
+  height: 440px;
+  background: #f5e3d8;
+  top: -120px;
+  left: -80px;
 }
 
 .atlas-hero .blob-2 {
-    width: 380px;
-    height: 380px;
-    background: #E7EEF1;
-    top: 40px;
-    right: -100px;
-    animation-delay: -6s;
+  width: 380px;
+  height: 380px;
+  background: #e7eef1;
+  top: 40px;
+  right: -100px;
+  animation-delay: -6s;
 }
 
 .atlas-hero .blob-3 {
-    width: 320px;
-    height: 320px;
-    background: #F7EFE4;
-    bottom: -140px;
-    left: 35%;
-    animation-delay: -12s;
+  width: 320px;
+  height: 320px;
+  background: #f7efe4;
+  bottom: -140px;
+  left: 35%;
+  animation-delay: -12s;
 }
 
 @keyframes drift {
-    from {
-        transform: translate(0, 0) scale(1);
-    }
+  from {
+    transform: translate(0, 0) scale(1);
+  }
 
-    to {
-        transform: translate(40px, 30px) scale(1.12);
-    }
+  to {
+    transform: translate(40px, 30px) scale(1.12);
+  }
 }
 
 .region-chip {
-    transition: all 0.25s ease;
+  transition: all 0.25s ease;
 }
 
 .region-chip.is-active {
-    background: var(--c-text);
-    color: #fff;
-    border-color: var(--c-text);
+  background: var(--c-text);
+  color: #fff;
+  border-color: var(--c-text);
 }
 
 /* ---------- 行程卡片 ---------- */
 .trip-card {
-    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s ease;
 }
 
 .trip-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 18px 40px -18px rgba(58, 63, 61, 0.28);
+  transform: translateY(-6px);
+  box-shadow: 0 18px 40px -18px rgba(58, 63, 61, 0.28);
 }
 
 .trip-card .cover {
-    transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .trip-card:hover .cover {
-    transform: scale(1.06);
+  transform: scale(1.06);
 }
 
 .placeholder-card {
-    background-image: repeating-linear-gradient(135deg, transparent 0 14px, rgba(232, 230, 225, 0.45) 14px 15px);
-    transition: border-color 0.3s ease, background-color 0.3s ease;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 14px,
+    rgba(232, 230, 225, 0.45) 14px 15px
+  );
+  transition:
+    border-color 0.3s ease,
+    background-color 0.3s ease;
 }
 
 .placeholder-card:hover {
-    border-color: var(--c-accent1);
-    background-color: rgba(255, 255, 255, 0.6);
+  border-color: var(--c-accent1);
+  background-color: rgba(255, 255, 255, 0.6);
 }
 
 /* ---------- 行程頁 Hero ---------- */
 .hero-bg {
-    background-image: linear-gradient(to bottom, rgba(249, 248, 246, 0.4), rgba(249, 248, 246, 1)), var(--hero-img);
-    background-size: cover;
-    background-position: center;
+  background-image:
+    linear-gradient(to bottom, rgba(249, 248, 246, 0.4), rgba(249, 248, 246, 1)), var(--hero-img);
+  background-size: cover;
+  background-position: center;
 }
 
 /* ---------- Timeline ---------- */
 .timeline-container {
-    position: relative;
-    padding-left: 2rem;
-    border-left: 1px solid var(--c-accent3);
-    margin-left: 1rem;
+  position: relative;
+  padding-left: 2rem;
+  border-left: 1px solid var(--c-accent3);
+  margin-left: 1rem;
 }
 
 @media (min-width: 768px) {
-    .timeline-container {
-        margin-left: 0;
-    }
+  .timeline-container {
+    margin-left: 0;
+  }
 }
 
 .timeline-item {
-    position: relative;
+  position: relative;
 }
 
 .timeline-item::before {
-    content: '';
-    position: absolute;
-    left: calc(-2rem - 6.5px);
-    top: 4px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background-color: var(--c-bg);
-    border: 2px solid var(--dot, var(--c-accent1));
+  content: '';
+  position: absolute;
+  left: calc(-2rem - 6.5px);
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--c-bg);
+  border: 2px solid var(--dot, var(--c-accent1));
 }
 
 /* ---------- Day Tabs ---------- */
 .day-tab {
-    color: var(--c-muted);
-    border-bottom: 2px solid transparent;
+  color: var(--c-muted);
+  border-bottom: 2px solid transparent;
 }
 
 .day-tab:hover {
-    color: var(--c-text);
+  color: var(--c-text);
 }
 
 .day-tab.tab-active {
-    border-bottom-color: var(--tab-color, var(--c-accent1));
-    color: var(--c-text);
-    font-weight: 600;
+  border-bottom-color: var(--tab-color, var(--c-accent1));
+  color: var(--c-text);
+  font-weight: 600;
 }
 
 .fade-in {
-    animation: fadeIn 0.5s ease-in-out forwards;
+  animation: fadeIn 0.5s ease-in-out forwards;
 }
 
 @keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ---------- Map Cards ---------- */
 .map-card {
-    border-color: var(--c-border);
-    cursor: pointer;
+  border-color: var(--c-border);
+  cursor: pointer;
 }
 
 .map-card:hover,
 .map-card.is-active {
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
 }
 
 .map-card.is-active {
-    border-color: var(--c-accent1);
+  border-color: var(--c-accent1);
 }
 
 .no-scrollbar::-webkit-scrollbar {
-    display: none;
+  display: none;
 }
 
 .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* ---------- AI Chatbot ---------- */
 #ai-chat-toggle {
-    transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease;
 }
 
 #ai-chat-widget {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    transform: translateY(120%) scale(0.9);
-    opacity: 0;
-    pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translateY(120%) scale(0.9);
+  opacity: 0;
+  pointer-events: none;
 }
 
 #ai-chat-widget.active {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-    pointer-events: auto;
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .chat-bubble-user {
-    background-color: var(--c-accent1);
-    color: white;
-    border-radius: 12px 12px 0 12px;
+  background-color: var(--c-accent1);
+  color: white;
+  border-radius: 12px 12px 0 12px;
 }
 
 .chat-bubble-ai {
-    background-color: var(--c-bg);
-    border: 1px solid var(--c-border);
-    color: var(--c-text);
-    border-radius: 12px 12px 12px 0;
+  background-color: var(--c-bg);
+  border: 1px solid var(--c-border);
+  color: var(--c-text);
+  border-radius: 12px 12px 12px 0;
 }
 
 .typing-indicator span {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    background-color: var(--c-accent2);
-    border-radius: 50%;
-    animation: typing 1.4s infinite both;
-    margin: 0 2px;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background-color: var(--c-accent2);
+  border-radius: 50%;
+  animation: typing 1.4s infinite both;
+  margin: 0 2px;
 }
 
 .typing-indicator span:nth-child(2) {
-    animation-delay: 0.2s;
+  animation-delay: 0.2s;
 }
 
 .typing-indicator span:nth-child(3) {
-    animation-delay: 0.4s;
+  animation-delay: 0.4s;
 }
 
 @keyframes typing {
+  0%,
+  80%,
+  100% {
+    transform: scale(0);
+    opacity: 0.5;
+  }
 
-    0%,
-    80%,
-    100% {
-        transform: scale(0);
-        opacity: 0.5;
-    }
-
-    40% {
-        transform: scale(1);
-        opacity: 1;
-    }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 /* ---------- Interactive Map & Leaflet Pins ---------- */
 #interactive-map {
-    width: 100%;
-    height: 100%;
-    background: #EDE7DF;
+  width: 100%;
+  height: 100%;
+  background: #ede7df;
 }
 
 .leaflet-container {
-    font-family: 'Noto Sans TC', sans-serif !important;
+  font-family: 'Noto Sans TC', sans-serif !important;
 }
 
 .leaflet-popup-content-wrapper {
-    background: #FAF7F2 !important;
-    border: 1px solid var(--c-border) !important;
-    border-radius: 14px !important;
-    box-shadow: 0 12px 28px -6px rgba(60, 54, 51, 0.22) !important;
-    padding: 2px !important;
+  background: #faf7f2 !important;
+  border: 1px solid var(--c-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 12px 28px -6px rgba(60, 54, 51, 0.22) !important;
+  padding: 2px !important;
 }
 
 .leaflet-popup-tip {
-    background: #FAF7F2 !important;
-    border: 1px solid var(--c-border) !important;
+  background: #faf7f2 !important;
+  border: 1px solid var(--c-border) !important;
 }
 
 .custom-div-icon {
-    background: transparent !important;
-    border: none !important;
+  background: transparent !important;
+  border: none !important;
 }
 
 .route-pin {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 9999px;
-    color: #ffffff;
-    font-family: 'Noto Serif TC', serif;
-    font-weight: 700;
-    font-size: 11px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-    border: 2px solid #ffffff;
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-family: 'Noto Serif TC', serif;
+  font-weight: 700;
+  font-size: 11px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  border: 2px solid #ffffff;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
 }
 
 .route-pin:hover {
-    transform: scale(1.22);
+  transform: scale(1.22);
 }
 
 /* 總覽：Day 編號圖標（較小） */
 .route-pin--day {
-    font-family: 'Noto Sans TC', sans-serif;
-    font-size: 11px;
-    letter-spacing: 0.02em;
+  font-family: 'Noto Sans TC', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.02em;
 }
 
 /* 單日：站名常駐標籤 */
 .leaflet-tooltip.route-label {
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid var(--c-border);
-    border-radius: 8px;
-    padding: 3px 8px;
-    font-size: 11.5px;
-    line-height: 1.6;
-    color: var(--c-text);
-    white-space: nowrap;
-    box-shadow: 0 2px 8px rgba(60, 54, 51, 0.12);
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--c-text);
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(60, 54, 51, 0.12);
 }
 
 .leaflet-tooltip.route-label::before {
-    display: none;
+  display: none;
 }
 
 .route-label__no {
-    display: inline-block;
-    min-width: 1.1em;
-    margin-right: 4px;
-    font-weight: 700;
+  display: inline-block;
+  min-width: 1.1em;
+  margin-right: 4px;
+  font-weight: 700;
 }
 
 /* 總覽圖例 */
 .map-legend {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid var(--c-border);
-    box-shadow: 0 4px 14px rgba(60, 54, 51, 0.12);
-    backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--c-border);
+  box-shadow: 0 4px 14px rgba(60, 54, 51, 0.12);
+  backdrop-filter: blur(6px);
 }
 
 .map-legend.hidden {
-    display: none;
+  display: none;
 }
 
 .map-legend__title {
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    color: var(--c-muted);
-    padding: 0 4px 4px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--c-muted);
+  padding: 0 4px 4px;
 }
 
 .map-legend__item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 6px;
-    border-radius: 8px;
-    font-size: 12px;
-    color: var(--c-text);
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
 .map-legend__item:hover,
 .map-legend__item:focus-visible {
-    background: var(--c-bg);
-    outline: none;
+  background: var(--c-bg);
+  outline: none;
 }
 
 .map-legend__swatch {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 9999px;
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 700;
-    border: 2px solid #ffffff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
-    flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
 }
 
 /* ---------- At-a-Glance Overview & Badges ---------- */
 .snapshot-grid {
-    display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
 @media (min-width: 640px) {
-    .snapshot-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .snapshot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 1024px) {
-    .snapshot-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+  .snapshot-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .matrix-row {
-    transition: background-color 0.2s ease, transform 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .matrix-row:hover {
-    background-color: rgba(250, 247, 242, 0.9);
+  background-color: rgba(250, 247, 242, 0.9);
 }
 
 .day-pill-btn {
-    transition: all 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .day-pill-btn.is-active {
-    background-color: var(--c-text);
-    color: #ffffff;
-    border-color: var(--c-text);
+  background-color: var(--c-text);
+  color: #ffffff;
+  border-color: var(--c-text);
 }
 
 /* ---------- Recommendation Cards ---------- */
 .recommendation-card {
-    box-shadow: 0 4px 20px rgba(60, 54, 51, 0.04);
+  box-shadow: 0 4px 20px rgba(60, 54, 51, 0.04);
 }
 
 .recommendation-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 16px 32px -10px rgba(60, 54, 51, 0.12);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px -10px rgba(60, 54, 51, 0.12);
 }
 
 @media (prefers-reduced-motion: reduce) {
-
-    *,
-    *::before,
-    *::after {
-        animation: none !important;
-        transition: none !important;
-    }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

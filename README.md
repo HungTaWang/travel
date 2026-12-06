@@ -41,9 +41,9 @@ trips/
 
 ## 網址
 
-| 網址 | 頁面 |
-| --- | --- |
-| `index.html#/` | 首頁（全部地區） |
-| `index.html#/region/korea` | 首頁，只看韓國 |
-| `index.html#/trip/busan-family-5d4n` | 釜山六天五夜經典海港漫旅 |
-| `index.html#/trip/yilan-hualien-3d2n` | 宜花三天兩夜鐵道漫遊 |
+| 網址                                  | 頁面                     |
+| ------------------------------------- | ------------------------ |
+| `index.html#/`                        | 首頁（全部地區）         |
+| `index.html#/region/korea`            | 首頁，只看韓國           |
+| `index.html#/trip/busan-family-5d4n`  | 釜山六天五夜經典海港漫旅 |
+| `index.html#/trip/yilan-hualien-3d2n` | 宜花三天兩夜鐵道漫遊     |

@@ -226,8 +226,8 @@ if (outputJson) {
         warnings,
       },
       null,
-      2
-    )
+      2,
+    ),
   );
 } else if (outputMarkdown) {
   const now = new Date().toISOString();
@@ -248,7 +248,7 @@ if (outputJson) {
       (t) =>
         `| \`${t.id}\` | ${t.title} | \`${t.region}\` | \`${t.status}\` | ${t.daysCount} | \`${t.file}\` | ${
           t.ok ? '✅' : '❌'
-        } |`
+        } |`,
     ),
   ];
 
@@ -264,7 +264,9 @@ if (outputJson) {
   console.log(`=== Travel Atlas 行程驗證結果 ===`);
   console.log(`已檢查行程數：${tripResults.length}`);
   for (const t of tripResults) {
-    console.log(`  ${t.ok ? '[PASS]' : '[FAIL]'} ${t.id} (${t.region}, ${t.status}, ${t.daysCount}天) <- ${t.file}`);
+    console.log(
+      `  ${t.ok ? '[PASS]' : '[FAIL]'} ${t.id} (${t.region}, ${t.status}, ${t.daysCount}天) <- ${t.file}`,
+    );
   }
   if (warnings.length > 0) {
     console.log(`\n警告 (${warnings.length})：`);
