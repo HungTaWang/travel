@@ -13,3 +13,10 @@ updates:
       interval: 'weekly'
     commit-message:
       prefix: 'build(deps)'
+    groups:
+      eslint:
+        patterns:
+          - 'eslint'
+          - 'eslint-*'
+          - '@eslint/*'
+          - 'typescript-eslint'
